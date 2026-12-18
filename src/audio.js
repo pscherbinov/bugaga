@@ -1,3 +1,6 @@
+import { renderBossTrack } from './boss-music.js'
+import { renderTrack, sampleRate } from './music.js'
+
 // Frequencies in Hz, duration in seconds.
 const tones = {
   shot: [630, 290, 0.045, 0.028],
@@ -11,7 +14,47 @@ const tones = {
 }
 
 export function createAudio() {
-  let context, master
+  let context, master, music, musicGain
+  const tracks = new Map()
+  let selected = null
+
+  function startMusic() {
+    if (music || !master?.gain.value) return
+    let track = tracks.get(selected)
+    if (!track) {
+      const samples = selected()
+      track = context.createBuffer(1, samples.length, sampleRate)
+      track.copyToChannel(samples, 0)
+      tracks.set(selected, track)
+    }
+    music = context.createBufferSource()
+    music.buffer = track
+    music.loop = true
+    musicGain = context.createGain()
+    musicGain.gain.value = 0.42
+    music.connect(musicGain).connect(master)
+    music.start()
+  }
+
+  function gameplay(active, boss = false) {
+    const next = active ? (boss ? renderBossTrack : renderTrack) : null
+    if (selected === next) return
+    selected = next
+    if (music) {
+      const end = context.currentTime + 0.18
+      musicGain.gain.setTargetAtTime(0, context.currentTime, 0.035)
+      music.stop(end)
+      music = null
+    }
+    if (selected) startMusic()
+  }
+
+  function visibility(hidden) {
+    if (!context) return
+    if (hidden) context.suspend().catch(() => {})
+    else if (master.gain.value) context.resume().catch(() => {})
+  }
+
   function enable(enabled) {
     if (!enabled) {
       if (master) master.gain.value = 0
@@ -24,6 +67,7 @@ export function createAudio() {
         master.connect(context.destination)
       }
       master.gain.value = 1
+      if (selected) startMusic()
       if (context.state !== 'running') context.resume().catch(() => {})
     } catch { /* Continue silently if Web Audio is unavailable. */ }
   }
@@ -44,5 +88,5 @@ export function createAudio() {
     voice.start(now)
     voice.stop(now + length)
   }
-  return { enable, play }
+  return { enable, play, gameplay, visibility }
 }

@@ -3,6 +3,7 @@ import { mute } from './storage.js'
 
 export function bindSound(translate) {
   const audio = createAudio()
+  document.addEventListener('visibilitychange', () => audio.visibility(document.hidden))
   const buttons = document.querySelectorAll('.sound')
   let muted = mute.read() === 'true'
   function refresh() {
@@ -34,8 +35,10 @@ export function bindSound(translate) {
       shots = hits = damageHits = escapes = pickups = warnings = 0
       exploded = false
       audio.enable(!muted)
+      audio.gameplay(true)
     },
     update(run) {
+      audio.gameplay(!run.outcome, Boolean(run.boss))
       if (!exploded && run.outcome === 'finished') {
         audio.play('boom')
         exploded = true
