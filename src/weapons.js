@@ -3,6 +3,14 @@ import { commit, major, tickRate, referenceHeight, width, models, tokens,
 
 const radians = Math.PI / 180
 
+function hasTarget(player, bugs) {
+  const muzzle = player.y - player.halfHeight
+  for (const bug of bugs) {
+    if (bug.active && !bug.hidden && bug.y < muzzle) return true
+  }
+  return false
+}
+
 function aim(player, bugs) {
   let nearest = Infinity
   let angle = 0
@@ -90,8 +98,9 @@ export function createWeapons(random = Math.random) {
     refill() { if (model) charge = tokens.max },
     update(player, bugs, drone) {
       if (boost) boost--
-      if (cooldown <= 0) shoot(player, bugs)
-      cooldown--
+      // Keep shots in flight moving, but never bank volleys while waiting.
+      if (cooldown <= 0 && (!model || hasTarget(player, bugs))) shoot(player, bugs)
+      if (cooldown > 0) cooldown--
       if (drone?.life && drone.life % effects.frogInterval === 0) fire(drone, false)
       for (const shot of shots) {
         if (!shot.active) continue

@@ -8,11 +8,33 @@ import { createPlayer, movePlayer } from '../src/player.js'
 import { effects, tickRate, drops, minor } from '../src/config.js'
 
 const player = createPlayer()
-function fireTicks(gun, ticks) {
-  for (let i = 0; i < ticks; i++) gun.update(player, [])
+const targets = [{ active: true, x: player.x, y: 200 }]
+function fireTicks(gun, ticks, bugs = targets) {
+  for (let i = 0; i < ticks; i++) gun.update(player, bugs)
 }
 
 for (const [model, cost, rate, count] of [['DeepSeek',1,8,1], ['GPT',3,4,3], ['Claude',6,2,1]]) {
+  test(model + ' saves tokens between waves and resumes without catch-up shots', () => {
+    const gun = createWeapons()
+    gun.equip(model)
+    fireTicks(gun, 15 * tickRate, [])
+    assert.equal(gun.tokens, 100)
+    assert.equal(gun.volleys, 0)
+    fireTicks(gun, 1)
+    assert.equal(gun.tokens, 100 - cost)
+    fireTicks(gun, 15 * tickRate, [
+      { active: false, y: 100 },
+      { active: true, hidden: true, y: 200 },
+      { active: true, y: player.y + 50 }
+    ])
+    assert.equal(gun.tokens, 100 - cost)
+    assert.ok(gun.shots.every(s => !s.active))
+    fireTicks(gun, 1)
+    assert.equal(gun.volleys, 2)
+    fireTicks(gun, 1)
+    assert.equal(gun.tokens, 100 - 2 * cost)
+  })
+
   test(model + ' charges per volley, drains and resumes commit', () => {
     const gun = createWeapons(() => 1)
     gun.equip(model)
