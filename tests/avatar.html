@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bugaga · Laptop study</title>
+<style>
+  body { margin: 0; background:#0b0921; color:#f5efff; font:16px system-ui; text-align:center }
+  main { max-width:650px; margin:auto; padding:24px 8px }
+  h1 { margin:0; font-size:26px }
+  b { color:#b3ff58 }
+  p { color:#ccc4ee; font-size:14px }
+  canvas { display:block; width:100%; background:#15102f; border-radius:14px }
+  button { background:#312957; color:inherit; border:0; padding:12px; border-radius:8px; cursor:pointer }
+  button[aria-pressed=true] { background:#b3ff58; color:#110c23 }
+</style>
+<main>
+<h1><b>Bug</b>aga · Laptop study</h1>
+<p>Choose a weapon to compare the two screen designs.</p>
+<div><button>commit</button> <button>DeepSeek</button> <button>GPT</button> <button>Claude</button></div>
+<p>Game size and enlarged detail</p>
+<canvas></canvas>
+<p><label>Tokens <input type="range" min="1" max="100" value="74"> <output>74</output></label></p>
+</main>
+<script type="module">
+import { drawLaptop } from '../src/avatar.js'
+import { icons } from '../src/icons.js'
+
+const canvas = document.querySelector('canvas')
+const ctx = canvas.getContext('2d')
+const slider = document.querySelector('input')
+let model
+for (const button of document.querySelectorAll('button')) {
+  button.onclick = () => {
+    model = button.textContent === 'commit' ? null : button.textContent
+    for (const other of document.querySelectorAll('button')) other.setAttribute('aria-pressed', other === button)
+  }
+}
+document.querySelectorAll('button')[1].click()
+slider.oninput = () => document.querySelector('output').value = slider.value
+
+function resize() {
+  const ratio = devicePixelRatio
+  canvas.width = Math.round(canvas.clientWidth * ratio)
+  canvas.height = Math.round(350 * ratio)
+  canvas.style.height = '350px'
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+}
+resize()
+window.onresize = resize
+
+function frame(time) {
+  const width = canvas.clientWidth
+  ctx.clearRect(0, 0, width, 350)
+  ctx.textAlign = 'center'
+  ctx.font = 'bold 14px monospace'
+  for (let i = 0; i < 2; i++) {
+    ctx.save()
+    ctx.translate(width * (i ? 0.75 : 0.25), 0)
+    ctx.fillStyle = '#d6c6ff'
+    ctx.fillText(i ? 'Product icon' : 'Terminal', 0, 30)
+    ctx.translate(0, 78)
+    const icon = i && icons[model]
+    drawLaptop(ctx, model, +slider.value, time / 1000, icon)
+    ctx.translate(0, 149)
+    const zoom = Math.min(4, width / 126)
+    ctx.scale(zoom, zoom)
+    drawLaptop(ctx, model, +slider.value, time / 1000, icon)
+    ctx.restore()
+  }
+  requestAnimationFrame(frame)
+}
+frame(0)
+</script>
+</html>

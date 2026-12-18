@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bugaga · 80 entity benchmark</title>
+<link rel="stylesheet" href="../style.css">
+<main><canvas></canvas><output id="fps">Warming up</output></main>
+<script type="module">
+import { createRun, createClock } from '../src/run.js'
+import { createRenderer } from '../src/render.js'
+import { major } from '../src/config.js'
+const draw = createRenderer(document.querySelector('canvas'))
+const fps = document.querySelector('output')
+const run = createRun('Benchmark', undefined, () => 0.5, [[{
+  at: 0, type: major, count: 18, top: 125, shape: 'grid', entry: 'top'
+}]])
+const advance = createClock(() => {
+  // 18 durable targets and 62 continuously recycled shots.
+  for (const bug of run.bugs) if (bug.active) {
+    bug.hp = major.hp
+    bug.cooldown = 120
+  }
+  run.tick()
+  for (let i = 0; i < 62; i++) {
+    const shot = run.shots[i]
+    if (shot.active && shot.hostile) continue
+    Object.assign(shot, { active:true, hostile:true, x:10 + (i*37)%360,
+      y:125 + i*7, vx:0, vy:3, halfWidth:4, halfHeight:7 })
+  }
+  // Remove extra automatic shots so the rendered load stays constant.
+  run.shots[62].active = run.shots[63].active = false
+  run.debt = 0
+})
+let previous, start, frames = 0, slow = 0
+function frame(now) {
+  previous ??= now
+  const delta = now - previous
+  previous = now
+  advance(delta)
+  draw(run, 'en')
+  frames++
+  if (frames === 30) start = now
+  if (frames > 30 && delta > 25) slow++
+  if (frames === 330) {
+    fps.textContent = '80 entities · ' + (300000 / (now - start)).toFixed(1) + ' FPS · ' + slow + '/300 over 25 ms'
+    return
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>

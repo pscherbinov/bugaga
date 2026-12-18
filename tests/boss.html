@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bugaga · Blocker playtest</title>
+<link rel="stylesheet" href="../style.css">
+<main><canvas></canvas></main>
+<script type="module">
+import { createRun, createClock } from '../src/run.js'
+import { createRenderer } from '../src/render.js'
+import { createHud } from '../src/hud.js'
+import { translate } from '../src/i18n.js'
+import { bindInput } from '../src/input.js'
+import { minor } from '../src/config.js'
+
+const doc = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html')
+const root = doc.querySelector('#playing')
+document.querySelector('main').append(root)
+root.hidden = false
+const language = location.hash === '#ru' ? 'ru' : 'en'
+document.documentElement.lang = language
+for (const el of root.querySelectorAll('[data-copy]')) el.textContent = translate(language, el.dataset.copy)
+const hud = createHud(root, translate)
+const render = createRenderer(document.querySelector('canvas'))
+const input = bindInput(root)
+const name = new URLSearchParams(location.search).get('name') || translate(language, 'fallback')
+const run = createRun(name, input, Math.random, [[{ at: 0, type: minor, count: 0 }]])
+const advance = createClock(run.tick)
+let last
+function frame(now) {
+  advance(now - (last ?? now))
+  last = now
+  render(run, language)
+  hud(run, language)
+  if (run.done) {
+    const banner = root.querySelector('#banner')
+    banner.hidden = false
+    banner.textContent = translate(language, run.outcome)
+    root.onclick = () => location.reload()
+  } else requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>

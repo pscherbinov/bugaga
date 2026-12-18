@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#09081b">
+<title>Bugaga</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<main>
+  <canvas aria-hidden="true"></canvas>
+  <output hidden id="fps"></output>
+  <section id="menu">
+    <div id="tools">
+      <button class="sound" type="button"></button>
+      <nav><button lang="en" aria-label="English">EN</button><button lang="ru" aria-label="Русский">RU</button></nav>
+    </div>
+    <div class="intro">
+      <svg viewBox="0 0 152 80" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#9475ff" d="M8 32h6v-6h3v6h6v3h-6v6h-3v-6H8zM130 53h4v-5h3v5h5v3h-5v5h-3v-5h-4zM118 10h5v5h-5zM30 59h4v4h-4z"/>
+        <g transform="translate(40 4) scale(4)">
+          <path fill="#adff52" d="M4 0h2v2H4zm8 0h2v2h-2zM6 2h6v2h2v2H4V4h2zM3 7h5v9H5v-2H3zm7 0h5v7h-2v2h-3zM0 5h2v3h1v2H0zm15 3h1V5h2v5h-3zM0 11h3v2H0zm15 0h3v2h-3zM1 15h3v2H1zm13 0h3v2h-3z"/>
+          <path fill="#141029" d="M6 4h2v1H6zm4 0h2v1h-2z"/>
+        </g>
+      </svg>
+      <h1><b>Bug</b>aga</h1>
+      <p data-copy="tag"></p>
+      <div id="record" hidden><span data-copy="best"></span> <b id="menuBest"></b></div>
+    </div>
+    <form>
+      <label for="project" data-copy="label"></label>
+      <input id="project" autocomplete="off" spellcheck="false" aria-describedby="hint">
+      <small id="hint" aria-live="polite"></small>
+      <button class="primary"><span data-copy="start"></span> ▶</button>
+    </form>
+  </section>
+  <section hidden id="playing">
+    <header>
+      <div><span data-copy="score"></span><b id="score"></b></div>
+      <strong id="sprint"></strong>
+      <div><span id="debtLabel" data-copy="debt"></span><b id="debt"></b></div>
+      <button class="sound" type="button"></button>
+      <progress id="meter" max="100" value="0" aria-labelledby="debtLabel"></progress>
+    </header>
+    <footer>
+      <div id="power"><span id="icon"></span><strong id="weapon"></strong>
+        <div id="charge" hidden><span id="count"></span><progress id="tokens" max="100"></progress></div>
+      </div>
+      <div id="effects"><span id="coffee"></span><span id="tests"></span><span id="frog"></span></div>
+    </footer>
+    <div hidden id="banner" role="status"></div>
+  </section>
+  <section hidden id="result">
+    <div id="resultLocale"></div>
+    <div class="summary">
+      <h2 data-copy="finished"></h2>
+      <div data-copy="score"></div>
+      <b id="total"></b>
+      <dl>
+        <dt data-copy="best"></dt><dd id="best"></dd>
+        <dt data-copy="time"></dt><dd id="duration"></dd>
+        <dt data-copy="sprint"></dt><dd id="reached"></dd>
+        <dt data-copy="debt"></dt><dd id="finalDebt"></dd>
+      </dl>
+    </div>
+    <div>
+      <button id="restart" class="primary" data-copy="restart"></button>
+      <button id="back" data-copy="back"></button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bugaga · Result cycle test</title>
+<link rel="stylesheet" href="../style.css">
+<script type="importmap">
+{"imports":{"../src/run.js":"./result-cycle.js"}}
+</script>
+<body>
+<script type="module">
+const doc = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html')
+document.body.append(doc.querySelector('main'))
+await import('../src/main.js')
+</script>
+</body>
+</html>

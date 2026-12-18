@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Bugaga pickup rendering test</title>
+<link rel="stylesheet" href="../style.css">
+<main><canvas></canvas></main>
+<script type="module">
+import { createRun } from '../src/run.js'
+import { createRenderer } from '../src/render.js'
+import { createHud } from '../src/hud.js'
+import { translate } from '../src/i18n.js'
+import { drops } from '../src/config.js'
+import { collect } from '../src/bonuses.js'
+
+const doc = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html')
+const root = doc.querySelector('#playing')
+document.querySelector('main').append(root)
+root.hidden = false
+const language = location.hash === '#ru' ? 'ru' : 'en'
+for (const el of root.querySelectorAll('[data-copy]')) el.textContent = translate(language, el.dataset.copy)
+const hud = createHud(root, translate)
+const render = createRenderer(document.querySelector('canvas'))
+const run = createRun('Demo', undefined, () => 0.5)
+for (const [i, kind] of Object.keys(drops.weights).entries()) {
+  Object.assign(run.pickups[i], { active:true, kind, x:70 + i%3 * 125, y:310 + Math.floor(i/3)*130 })
+}
+for (const kind of ['tests','coffee','frog','Claude']) collect(kind, run)
+run.tick()
+root.onclick = () => {
+  const next = {Claude:'GPT', GPT:'DeepSeek', DeepSeek:'Claude'}
+  collect(next[run.weapons.model], run)
+}
+function frame() {
+  render(run, language)
+  hud(run, language)
+  requestAnimationFrame(frame)
+}
+frame()
+</script>
+</html>
