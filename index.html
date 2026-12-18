@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#09081b">
 <title>Bugaga</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="src/main.js"></script>
 </head>
@@ -16,6 +16,7 @@
   <section id="menu">
     <div id="tools">
       <button class="sound" type="button"></button>
+      <button id="closeWiki" data-copy="back" type="button"></button>
       <nav><button lang="en" aria-label="English">EN</button><button lang="ru" aria-label="Русский">RU</button></nav>
     </div>
     <div class="intro">
@@ -35,7 +36,13 @@
       <input id="project" autocomplete="off" spellcheck="false" aria-describedby="hint">
       <small id="hint" aria-live="polite"></small>
       <button class="primary"><span data-copy="start"></span> ▶</button>
+      <button id="openWiki" class="secondary" data-copy="wiki" type="button"></button>
     </form>
+  </section>
+  <section hidden id="wiki" aria-labelledby="wikiTitle">
+    <div id="wikiBar"></div>
+    <h2 id="wikiTitle" data-copy="wiki"></h2>
+    <div id="entries"></div>
   </section>
   <section hidden id="playing">
     <header>
@@ -55,6 +62,7 @@
   </section>
   <section hidden id="result">
     <div id="resultLocale"></div>
+    <div id="beach" aria-hidden="true"><canvas></canvas></div>
     <div class="summary">
       <h2 data-copy="finished"></h2>
       <div data-copy="score"></div>

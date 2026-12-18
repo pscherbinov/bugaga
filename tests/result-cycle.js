@@ -10,13 +10,11 @@ export function createRun(name, input) {
   switch (sequence++) {
     case 0:
       run.boss.body.hp = 1
+      Object.assign(run.shots[0], { active:true, hostile:false, x:195, y:360, vx:0, vy:-5, halfWidth:2, halfHeight:7, damage:1 })
       break
     case 1:
       run.debt = 95
       Object.assign(run.shots[0], { active:true, hostile:true, x:195, y:600, vx:0, vy:3, halfWidth:4, halfHeight:7 })
-      break
-    case 2:
-      run.boss.remaining = 45
       break
     default: return fresh(name, input)
   }

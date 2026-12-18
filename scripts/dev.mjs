@@ -10,12 +10,13 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp'
 }
 
 // Serve the game and browser fixtures without exposing the rest of the checkout.
-const publicPath = /^\/(?:index\.html|style\.css|src\/[\w-]+\.js|tests\/[\w-]+\.(?:html|js)|assets\/icons\/[\w-]+\.(?:ico|png|webp))$/
+const publicPath = /^\/(?:index\.html|style\.css|assets\/favicon\.svg|src\/[\w-]+\.js|tests\/[\w-]+\.(?:html|js)|assets\/icons\/[\w-]+\.(?:ico|png|webp))$/
 
 const server = createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {

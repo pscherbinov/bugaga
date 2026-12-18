@@ -1,58 +1,66 @@
-import { blocker, minor, width, tickRate } from './config.js'
-import { spawnGroup } from './bugs.js'
+import { blocker, width, tickRate } from './config.js'
 
-function makeReinforcement() { return { type: minor, count: 1, top: 295, entry: 'top', shape: 'line', center: 195 } }
+export const ringStep = 2 * Math.PI / blocker.burstCount
 
-export function startBoss(bugs, label, random) {
-  const reinforcement = makeReinforcement()
+export function startBoss(bugs, label) {
   const body = bugs[0]
   Object.assign(body, {
     type: blocker, active: true, hidden: false, lastSpread: -1, flash: 0,
     x: width / 2, y: 205, halfWidth: 60, halfHeight: 34, hp: blocker.hp
   })
-  const muzzle = { x: 0, y: 0, halfHeight: 0, shotSpeed: blocker.lineSpeed }
+  const muzzle = { x: 0, y: 0, halfHeight: 0, shotSpeed: 0 }
   let direction = 1
-  let attackIn = blocker.lineInterval
-  let spawnIn = blocker.spawnInterval
   const boss = {
-    body, label, phase: 1, remaining: blocker.duration,
-    warning: 0, spawning: 0, aimed: false, angle: 0, update
+    body, label, phase: 1, elapsed: 0, angle: 0, rotation: 0,
+    lines: 0, aim: 0, burst: 0, update
   }
 
   function update(player, fire) {
-    boss.remaining--
+    const time = ++boss.elapsed
+    boss.phase = time >= blocker.burstAt ? 3 : time >= blocker.aimAt ? 2 : 1
     if (body.flash) body.flash--
-    const phase = body.hp <= blocker.hp / 3 ? 3 : body.hp <= blocker.hp * 2 / 3 ? 2 : 1
-    if (phase === 3 && boss.phase !== 3 && !boss.warning) attackIn = blocker.warning + 1
-    boss.phase = phase
-    if (!boss.warning) {
-      body.x += direction * (phase === 3 ? blocker.fastSpeed : blocker.speed) / tickRate
+    // Lock the muzzle position from the start of each warning until firing.
+    if (!boss.lines && !boss.aim && !boss.burst) {
+      body.x += direction * (boss.phase === 3 ? blocker.fastSpeed : blocker.speed) / tickRate
       if (body.x <= 94 || body.x >= width - 94) direction *= -1
     }
-    if (--attackIn === blocker.warning) {
-      boss.aimed = phase === 3
-      muzzle.y = body.y + body.halfHeight
-      boss.angle = Math.atan2(player.x - body.x, player.y - muzzle.y)
-    }
-    boss.warning = attackIn <= blocker.warning ? attackIn : 0
-    if (attackIn === 0) {
-      muzzle.shotSpeed = boss.aimed ? blocker.aimedSpeed : blocker.lineSpeed
-      const radius = boss.aimed ? 0 : 2
-      for (let lane = -radius; lane <= radius; lane++) {
+
+    const top = body.y + body.halfHeight
+    if (boss.lines && --boss.lines === 0) {
+      muzzle.shotSpeed = blocker.lineSpeed
+      muzzle.y = top
+      for (let lane = -2; lane <= 2; lane++) {
         muzzle.x = body.x + lane * blocker.spacing
-        fire(muzzle, true, boss.aimed ? boss.angle : 0)
-      }
-      attackIn = phase === 3 ? blocker.aimedInterval : blocker.lineInterval
-    }
-    if (phase >= 2) {
-      if (--spawnIn === blocker.warning) boss.spawnX = body.x
-      boss.spawning = spawnIn <= blocker.warning ? spawnIn : 0
-      if (spawnIn === 0) {
-        reinforcement.center = boss.spawnX
-        spawnGroup(bugs, reinforcement, random)
-        spawnIn = blocker.spawnInterval
+        fire(muzzle, true, 0)
       }
     }
+    if (boss.aim && --boss.aim === 0) {
+      muzzle.shotSpeed = blocker.aimedSpeed
+      muzzle.x = body.x
+      muzzle.y = top
+      fire(muzzle, true, boss.angle)
+    }
+    if (boss.burst && --boss.burst === 0) {
+      muzzle.shotSpeed = blocker.burstSpeed
+      muzzle.x = body.x
+      muzzle.y = body.y
+      for (let i = 0; i < blocker.burstCount; i++) {
+        fire(muzzle, true, boss.rotation + i * ringStep, 'burst')
+      }
+    }
+
+    // Independent schedules keep earlier attacks active in later phases.
+    if ((time + blocker.warning) % blocker.lineInterval === 0) boss.lines = blocker.warning
+    if (boss.phase >= 2 && (time - blocker.aimAt) % blocker.aimedInterval === 0) {
+      boss.aim = blocker.warning
+      boss.angle = Math.atan2(player.x - body.x, player.y - top)
+    }
+    if (boss.phase === 3 && (time - blocker.burstAt) % blocker.burstInterval === 0) {
+      boss.burst = blocker.warning
+      const ring = (time - blocker.burstAt) / blocker.burstInterval
+      boss.rotation = ring % 2 * ringStep / 2
+    }
+    return boss.lines === blocker.warning || boss.aim === blocker.warning || boss.burst === blocker.warning
   }
   return boss
 }

@@ -5,15 +5,15 @@ export const stepMs = 1000 / tickRate
 export const maxFrameMs = 100
 export const playerSpeed = 420
 export const invulnerableTicks = 2 * tickRate
+export const damageCueTicks = Math.round(0.8 * tickRate)
 export const hitDebt = 10
-export const commit = { speed: 740, damage: 1, interval: tickRate / 4 }
+export const commit = { speed: 540, damage: 1, interval: tickRate / 2 }
 export const minor = { hp: 1, points: 10, debt: 3, speed: 102 }
-export const major = { hp: 3, points: 30, debt: 8, shotSpeed: 205, minDelay: 2, maxDelay: 4 }
-export const finishTicks = 24
+export const major = { hp: 4, points: 30, debt: 8, shotSpeed: 205, minDelay: 2, maxDelay: 4 }
+export const finishTicks = 2 * tickRate
 
 export const waveTiming = {
   bannerTicks: Math.round(1.4 * tickRate),
-  cleanupTicks: 12 * tickRate,
   rowDelay: 1.8,
   columnDelay: 0.4,
   diveDelay: 0.7,
@@ -38,15 +38,17 @@ export const effects = {
 }
 
 export const race = { label: 'Race Condition', critical: true, hp: 8, points: 100, debt: 15,
-  halfWidth: 68, teleportTicks: 2 * tickRate, child: minor }
+  halfWidth: 68, teleportTicks: 0.8 * tickRate, child: minor }
 export const leak = { label: 'Memory Leak', critical: true, hp: 10, points: 100, debt: 15,
-  halfWidth: 56, growTicks: 12 * tickRate, maxScale: 2, interval: 3 * tickRate, shotSpeed: 200 }
-export const heisen = { label: 'Heisenbug', hp: 2, points: 50, debt: 5,
+  halfWidth: 56, growTicks: 12 * tickRate, maxScale: 2.5, interval: 3 * tickRate, shotSpeed: 600 }
+export const heisen = { label: 'Heisenbug', hp: 7, points: 50, debt: 5,
   halfWidth: 48, period: 2 * tickRate, visibleTicks: 78 }
 export const merge = { label: 'Merge Conflict', hp: 4, points: 80, debt: 10,
   halfWidth: 68, child: major }
 export const blocker = {
-  hp: 99, points: 1000, duration: 45 * tickRate, warning: tickRate / 2,
-  lineInterval: 2 * tickRate, aimedInterval: tickRate, spawnInterval: 3 * tickRate,
-  lineSpeed: 210, aimedSpeed: 380, spacing: 43, speed: 70, fastSpeed: 130
+  hp: 99, points: 1000, warning: tickRate / 2,
+  lineInterval: 2 * tickRate, lineSpeed: 210, spacing: 43,
+  aimAt: 7 * tickRate, aimedInterval: 2 * tickRate, aimedSpeed: 420,
+  burstAt: 14 * tickRate, burstInterval: 4 * tickRate, burstSpeed: 235, burstCount: 24,
+  speed: 80, fastSpeed: 140
 }

@@ -1,5 +1,7 @@
+import { drawBug } from './bug-art.js'
 import { drawBoss } from './boss-art.js'
-import { blocker } from './config.js'
+import { drawExplosion } from './victory.js'
+import { blocker, damageCueTicks, hitDebt } from './config.js'
 import { drawLaptop } from './avatar.js'
 import { icons } from './icons.js'
 import { translate } from './i18n.js'
@@ -53,12 +55,16 @@ export function createRenderer(canvas) {
       const amplitude = Math.min(3, run.shake / 2)
       ctx.translate(Math.sin(run.shake * 4) * amplitude, Math.cos(run.shake * 3) * amplitude)
     }
-    drawFormation(ctx, run, height / referenceHeight, language)
+    drawFormation(ctx, run, height / referenceHeight, language, reducedMotion.matches)
+    if (run.outcome === 'finished') {
+      ctx.scale(1, height / referenceHeight)
+      drawExplosion(ctx, run.boss.body, run.victoryProgress, reducedMotion.matches)
+    }
     ctx.restore()
   }
 }
 
-function drawFormation(ctx, run, scaleY, language) {
+function drawFormation(ctx, run, scaleY, language, reduced) {
   ctx.save()
   ctx.scale(1, scaleY)
   ctx.textAlign = 'center'
@@ -66,32 +72,19 @@ function drawFormation(ctx, run, scaleY, language) {
   if (run.boss) drawBoss(ctx, run.boss, translate(language, 'boss'))
   for (const bug of run.bugs) {
     if (!bug.active || bug.hidden || bug.type === blocker) continue
-    const color = bug.flash ? '#fff' : bug.type.critical ? '#ffb058' :
-      bug.type.label ? '#c1a0ff' : bug.type.hp > 1 ? '#ff8cb4' : '#71ebff'
-    const left = bug.x - bug.halfWidth
-    const half = bug.halfHeight
-    ctx.fillStyle = '#191432'
-    ctx.fillRect(left, bug.y - half, bug.halfWidth * 2, half * 2)
-    ctx.fillStyle = color
-    for (let side = -1; side <= 1; side += 2) {
-      const edge = bug.x + side * bug.halfWidth
-      ctx.fillRect(edge, bug.y - half, -side * 3, half * 2)
-      ctx.fillRect(edge, bug.y - half, -side * 9, 3)
-      ctx.fillRect(edge, bug.y + half - 3, -side * 9, 3)
-    }
-    if (bug.scale > 1) {
-      ctx.save()
-      ctx.translate(bug.x, bug.y)
-      ctx.scale(bug.scale, bug.scale)
-      ctx.fillText(bug.label, 0, 5)
-      ctx.restore()
-    } else ctx.fillText(bug.label, bug.x, bug.y + 5)
-    if (bug.type.hp > 1) {
-      for (let i = 0; i < bug.hp; i++) ctx.fillRect(bug.x - (bug.type.hp * 11 - 3) / 2 + i * 11, bug.y + half - 4, 8, 3)
-    }
+    drawBug(ctx, bug)
   }
   for (const shot of run.shots) {
     if (!shot.active) continue
+    if (shot.weapon === 'burst') {
+      ctx.fillStyle = '#ff773b'
+      ctx.beginPath()
+      ctx.arc(shot.x, shot.y, shot.halfWidth, 0, 2 * Math.PI)
+      ctx.fill()
+      ctx.fillStyle = '#fff6a8'
+      ctx.fillRect(shot.x - 3, shot.y - 3, 6, 6)
+      continue
+    }
     if (shot.beam) {
       ctx.beginPath()
       ctx.moveTo(shot.x, shot.y)
@@ -114,7 +107,13 @@ function drawFormation(ctx, run, scaleY, language) {
   }
   if (run.drone.life) drawFrog(ctx, run.drone.x, run.drone.y)
   drawPickups(ctx, run.pickups, language)
+  if (run.escapeTicks) {
+    const t = 1 - run.escapeTicks / damageCueTicks
+    const label = translate(language, 'escape') + ' - ' + translate(language, 'debt')
+    drawDebtNotice(ctx, label, run.escapeDebt, width / 2, reduced ? 104 : 122 - Math.round(t * 24), t)
+  }
   drawPlayer(ctx, run.player, run.weapons, run.seconds)
+  if (run.damageTicks) drawDamage(ctx, run, language, reduced)
   ctx.restore()
 }
 
@@ -129,6 +128,36 @@ function drawPlayer(ctx, player, weapons, seconds) {
   }
   if (player.shieldTicks % 12 > 5) ctx.globalAlpha = 0.4
   drawLaptop(ctx, weapons.model, weapons.tokens, seconds)
+}
+
+// The canvas origin is at the laptop after drawPlayer.
+function drawDamage(ctx, run, language, reduced) {
+  const t = 1 - run.damageTicks / damageCueTicks
+  ctx.globalAlpha = 1
+  if (!reduced && t < 0.35) {
+    ctx.strokeStyle = '#ff527b'
+    ctx.lineWidth = 4
+    ctx.globalAlpha = 1 - t / 0.35
+    ctx.beginPath()
+    ctx.arc(0, 0, 25 + t * 80, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  const x = Math.max(75, Math.min(width - 75, run.player.x)) - run.player.x
+  const y = reduced ? -52 : -46 - Math.round(t * 30)
+  drawDebtNotice(ctx, translate(language, 'debt'), hitDebt, x, y, t)
+}
+
+function drawDebtNotice(ctx, label, amount, x, y, t) {
+  ctx.save()
+  const text = label + ' +' + amount + '%'
+  ctx.font = 'bold 16px monospace'
+  const half = Math.ceil(ctx.measureText(text).width / 2) + 10
+  ctx.globalAlpha = Math.min(1, (1 - t) * 5)
+  ctx.fillStyle = '#9b123e'
+  ctx.fillRect(x - half, y - 13, half * 2, 25)
+  ctx.fillStyle = '#fff'
+  ctx.fillText(text, x, y + 5)
+  ctx.restore()
 }
 
 function drawFrog(ctx, x, y) {

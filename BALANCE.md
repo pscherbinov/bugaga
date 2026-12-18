@@ -1,4 +1,11 @@
-# Bugaga · Late-game tuning
+# Bugaga · Untimed Blocker
+
+Five lanes fire every two seconds. Aimed attacks begin charging at 7 seconds and repeat every two seconds. At 14 seconds the boss moves faster and adds a 24-shot ring every four seconds. Each warning lasts half a second. Successive rings alternate by 7.5°. These weapons replace the previous HP thresholds and Minor reinforcements.
+
+With `node tests/balance.mjs`, all ten seeded bots reached the boss. One won and nine lost to Tech Debt. These bots chase pickups and targets without dodging. The separate five-Sprint regression test dodges volleys and wins. Human difficulty still needs playtesting.
+
+## Archived tuning results
+
 
 Sprint 4 now uses the previous Sprint 5 schedule. Sprint 5 brings the special bugs in earlier, reverses the opening formations and ends with three extra Minors in a V. The force push and its two hotfixes use the normal Merge Conflict and Major rules.
 

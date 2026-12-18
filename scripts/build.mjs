@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const output = join(root, 'dist', 'bugaga')
 const modules = await readdir(join(root, 'src'), { withFileTypes: true })
 const files = [
-  'index.html', 'style.css',
+  'index.html', 'style.css', 'assets/favicon.svg',
   'assets/icons/Claude.png', 'assets/icons/DeepSeek.ico', 'assets/icons/GPT.webp',
   ...modules.filter(file => file.isFile() && file.name.endsWith('.js')).map(file => 'src/' + file.name)
 ]

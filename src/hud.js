@@ -47,6 +47,7 @@ export function createHud(root, translate) {
       lastScore = run.score
       score.textContent = run.score
     }
+    debt.parentElement.classList.toggle('damaged', run.damageTicks > 0 || run.escapeTicks > 0)
     if (lastDebt !== run.debt) {
       lastDebt = run.debt
       debt.textContent = run.debt + '%'

@@ -28,12 +28,15 @@ export function createRun(projectName, input = { direction: 0 }, random = Math.r
     weapons, pickups: bonuses.items, drone: bonuses.drone,
     projectName, player: createPlayer(), bugs: waves.bugs, shots: weapons.shots,
     particles: Array.from({ length: 64 }, () => ({ life: 0 })),
+    damageHits: 0, damageTicks: 0,
+    escapes: 0, escapeTicks: 0, escapeDebt: 0,
     hits: 0, collected: 0, warnings: 0, shake: 0,
     score: 0, debt: 0, done: false, boss: null, outcome: null,
     get sprint() { return waves.number },
     get total() { return waves.total },
     get announcing() { return waves.announcing },
     get seconds() { return ticks / tickRate },
+    get victoryProgress() { return ending ? 1 - ending / finishTicks : Number(state.done && state.outcome === 'finished') },
     tick
   }
   let ticks = 0
@@ -57,6 +60,8 @@ export function createRun(projectName, input = { direction: 0 }, random = Math.r
   function tick() {
     if (state.done) return
     if (!ending) ticks++
+    if (state.escapeTicks && --state.escapeTicks === 0) state.escapeDebt = 0
+    if (state.damageTicks) state.damageTicks--
     if (state.shake) state.shake--
     for (const spark of state.particles) {
       if (!spark.life) continue
@@ -75,27 +80,25 @@ export function createRun(projectName, input = { direction: 0 }, random = Math.r
     }
     bonuses.update(state, waves.deploy)
     const boss = state.boss
-    if (boss) {
-      boss.update(state.player, weapons.fire)
-      if (boss.warning === blocker.warning || boss.spawning === blocker.warning) state.warnings++
-    }
+    if (boss?.update(state.player, weapons.fire)) state.warnings++
     moveBugs(state.bugs, weapons.fire, random)
     weapons.update(state.player, state.bugs, state.drone)
-    const remaining = resolveCombat(state, burst, !boss && waves.timedOut)
+    const remaining = resolveCombat(state, burst)
     if (boss && !boss.body.active) {
       state.outcome = 'finished'
+      for (const shot of state.shots) shot.active = false
       ending = finishTicks
       return
     }
-    if (state.debt >= 100 || boss?.remaining === 0) {
-      state.outcome = state.debt >= 100 ? 'lost' : 'timeout'
+    if (state.debt >= 100) {
+      state.outcome = 'lost'
       state.done = true
       return
     }
     if (boss || waves.spawnChildren() || remaining || waves.pending) return
     for (const shot of state.shots) shot.active = false
     if (state.pickups.some(isActive)) return
-    if (waves.number === waves.total) state.boss = startBoss(state.bugs, bossLabel(projectName), random)
+    if (waves.number === waves.total) state.boss = startBoss(state.bugs, bossLabel(projectName))
     else waves.advance()
   }
   return state

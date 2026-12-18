@@ -4,6 +4,10 @@ function delay(random) {
   return Math.round((major.minDelay + random() * (major.maxDelay - major.minDelay)) * tickRate)
 }
 
+export function bugHalfWidth(type) {
+  return type.halfWidth ?? (type === major ? 54 : 44)
+}
+
 export function spawnGroup(bugs, group, random) {
   const { count, type, shape, entry, top } = group
   let slot = 0
@@ -27,7 +31,7 @@ export function spawnGroup(bugs, group, random) {
     bug.entry = entry
     bug.x = bug.home
     bug.y = bug.top
-    bug.halfWidth = type.halfWidth ?? (type === major ? 54 : 44)
+    bug.halfWidth = bugHalfWidth(type)
     bug.halfHeight = 15
     bug.childLabels = group.childLabels
     bug.label = group.labels?.[i] ?? group.label ?? type.label ?? (type === major ? (alternate ? 'Off-by-one' : 'NullPointer') :

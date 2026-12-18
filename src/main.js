@@ -1,8 +1,10 @@
+import { renderWiki } from './wiki.js'
 import { translate } from './i18n.js'
 import { bindSound } from './sound.js'
 import { project, locale, bestScore } from './storage.js'
 import { createClock, createRun, projectName } from './run.js'
 import { createRenderer } from './render.js'
+import { drawBeach } from './victory.js'
 import { createHud } from './hud.js'
 import { bindInput } from './input.js'
 
@@ -10,6 +12,8 @@ const select = selector => document.querySelector(selector)
 const input = select('#project')
 const fps = select('#fps')
 const draw = createRenderer(select('canvas'))
+const beach = select('#beach canvas')
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const controls = bindInput(select('#playing'))
 const updateHud = createHud(select('#playing'), translate)
 let language = locale.read() === 'ru' ? 'ru' : 'en'
@@ -20,6 +24,7 @@ let advance
 let previous, sampleStart, frames
 
 function show(screen) {
+  if (screen === 'wiki') select('#wikiBar').append(select('#tools'))
   if (screen === 'result') select('#resultLocale').append(select('#tools'))
   if (screen === 'menu') select('#menu').prepend(select('#tools'))
   for (const section of document.querySelectorAll('section')) {
@@ -44,6 +49,7 @@ function localize() {
   for (const button of document.querySelectorAll('nav button')) {
     button.setAttribute('aria-pressed', String(button.lang === language))
   }
+  if (!select('#wiki').hidden) renderWiki(select('#entries'), language)
   sound.refresh()
   input.placeholder = t('fallback')
   validate()
@@ -95,7 +101,7 @@ function finish() {
   select('#reached').textContent = run.sprint + '/' + run.total
   select('#finalDebt').textContent = run.debt + '%'
   select('#total').textContent = run.score
-  select('h2').dataset.copy = run.outcome
+  select('#result h2').dataset.copy = run.outcome
   localize()
   const minutes = Math.floor(run.seconds / 60)
   const seconds = Math.floor(run.seconds % 60)
@@ -105,7 +111,20 @@ function finish() {
 }
 select('#back').onclick = () => show('menu')
 
+select('#openWiki').onclick = () => {
+  renderWiki(select('#entries'), language)
+  show('wiki')
+  select('#wiki').scrollTop = 0
+  select('#closeWiki').focus()
+}
+function closeWiki() {
+  show('menu')
+  select('#openWiki').focus()
+}
+select('#closeWiki').onclick = closeWiki
+
 window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !select('#wiki').hidden) closeWiki()
   if (event.key === 'F3') {
     event.preventDefault()
     if (!event.repeat) fps.hidden = !fps.hidden
@@ -128,6 +147,7 @@ function frame(now) {
   if (run?.done) finish()
   if (run) updateHud(run, language)
   draw(run, language)
+  if (!run && beach.clientWidth) drawBeach(beach, reducedMotion.matches ? 0 : now / 1000)
   if (now > sampleStart) frames++
   if (now - sampleStart >= 500) {
     fps.textContent = Math.round(frames * 1000 / (now - sampleStart)) + ' FPS'

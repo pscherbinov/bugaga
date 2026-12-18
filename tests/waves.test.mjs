@@ -2,7 +2,7 @@ import { createWaves } from '../src/waves.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRun } from '../src/run.js'
-import { major, minor, tickRate, waveTiming, referenceHeight } from '../src/config.js'
+import { major, minor, tickRate, waveTiming, damageCueTicks, referenceHeight } from '../src/config.js'
 
 function group(type, at = 0) {
   return { type, at, count: 1, shape: 'line', entry: 'top', top: 120 }
@@ -20,7 +20,7 @@ test('clearing a group waits for pending spawns, then advances once', () => {
   advance(run, 29)
   assert.equal(run.sprint, 1)
   run.tick()
-  assert.equal(run.bugs[0].hp, 3)
+  assert.equal(run.bugs[0].hp, major.hp)
   run.bugs[0].active = false
   run.tick()
   assert.equal(run.sprint, 2)
@@ -28,26 +28,30 @@ test('clearing a group waits for pending spawns, then advances once', () => {
   assert.ok(run.shots.every(s => !s.active))
   advance(run, waveTiming.bannerTicks)
   assert.equal(run.sprint, 2)
-  assert.equal(run.bugs[0].hp, 1)
+  assert.equal(run.bugs[0].hp, minor.hp)
   assert.ok(!run.announcing)
 })
 
-test('timeout charges a surviving Major once and removes hostile shots', () => {
+test('a surviving Major blocks advancement indefinitely until killed', () => {
   const run = play([[group(major)], [group(minor)]])
-  advance(run, waveTiming.cleanupTicks - 1)
+  advance(run, 30 * tickRate)
+  assert.equal(run.sprint, 1)
   assert.equal(run.debt, 0)
+  const target = run.bugs[0]
+  assert.ok(target.active)
+  Object.assign(run.shots[0], { active: true, hostile: false, x: target.x, y: target.y,
+    vx: 0, vy: 0, halfWidth: 2, halfHeight: 7, damage: major.hp })
   run.tick()
-  assert.equal(run.debt, 8)
-  assert.ok(run.shots.every(s => !s.active))
-  advance(run, 30)
-  assert.equal(run.debt, 8)
   assert.equal(run.sprint, 2)
+  assert.ok(run.shots.every(s => !s.active))
 })
 
-test('timeout defeat takes priority over transition', () => {
-  const run = play([[group(major)], [group(minor)]])
-  run.debt = 95
-  advance(run, waveTiming.cleanupTicks + 5)
+test('an escape can still end the run through debt', () => {
+  const run = play([[group(minor)], [group(minor)]])
+  advance(run, 60)
+  run.debt = 100 - minor.debt
+  run.bugs[0].y = referenceHeight + 20
+  run.tick()
   assert.equal(run.debt, 100)
   assert.ok(run.done)
   assert.equal(run.sprint, 1)
@@ -57,22 +61,52 @@ test('invulnerability cannot prevent escape debt', () => {
   const run = play([[group(minor)]])
   advance(run, 60)
   run.player.shieldTicks = 100
+  run.bugs[0].hp = 1
   run.bugs[0].y = referenceHeight + 20
   advance(run, 2)
-  assert.equal(run.debt, 3)
+  assert.equal(run.debt, minor.debt)
+  assert.equal(run.boss, null)
+  assert.ok(run.bugs[0].active)
+  assert.equal(run.bugs[0].hp, 1)
+})
+
+test('multiple escapes share a temporary debt notice without a player hit', () => {
+  const run = play([[{ ...group(minor), count: 2 }]])
+  advance(run, tickRate)
+  for (const bug of run.bugs.slice(0, 2)) bug.y = referenceHeight + 20
+  run.tick()
+  assert.equal(run.escapes, 2)
+  assert.equal(run.escapeDebt, 2 * minor.debt)
+  assert.equal(run.escapeTicks, damageCueTicks)
+  assert.equal(run.damageTicks, 0)
+  advance(run, damageCueTicks)
+  assert.equal(run.escapeTicks, 0)
+  assert.equal(run.escapeDebt, 0)
+  assert.equal(run.debt, 2 * minor.debt)
 })
 
 test('play all five Sprints, dodge incoming shots and restart', () => {
   const input = { direction: 0 }
   const run = createRun('Test', input, () => 0.5)
   const seen = new Set()
-  for (let i = 0; i < 15000 && !run.done; i++) {
+  for (let i = 0; i < 600 * tickRate && !run.done; i++) {
     seen.add(run.sprint)
     const target = run.bugs.filter(b => b.active && !b.hidden).sort((a,b) => b.y - a.y)[0]
     if (target) input.targetX = target.x
-    const threat = run.shots.find(s => s.active && s.hostile &&
-      s.y > run.player.y - 80 && s.y < run.player.y + 10 && Math.abs(s.x - run.player.x) < 32)
-    if (threat) input.targetX = threat.x + (threat.x < 195 ? 60 : -60)
+    // Choose a clear lane before the volley reaches the laptop.
+    const incoming = run.shots.filter(s => s.active && s.hostile && s.vy > 0 &&
+      s.y >= run.player.y - 30 * s.vy && s.y <= run.player.y + 30)
+    if (incoming.length) {
+      let best = Infinity
+      for (let x = 25; x <= 365; x += 5) {
+        if (incoming.some(s => Math.abs(s.x + s.vx * (run.player.y - s.y) / s.vy - x) < 35)) continue
+        const cost = Math.abs(x - run.player.x) + 0.5 * Math.abs(x - (target?.x ?? 195))
+        if (cost < best) {
+          input.targetX = x
+          best = cost
+        }
+      }
+    }
     run.tick()
   }
   assert.deepEqual([...seen], [1,2,3,4,5])

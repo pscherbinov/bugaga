@@ -1,5 +1,5 @@
 import { createRun } from '../src/run.js'
-import { blocker, minor, tickRate } from '../src/config.js'
+import { minor, tickRate } from '../src/config.js'
 
 function simulate(seed, reaction, model) {
   let n = seed
@@ -9,7 +9,7 @@ function simulate(seed, reaction, model) {
   const run = createRun('Demo', input, random, model ? short : undefined)
   let reached = null
   let debt = null
-  for (let frame = 0; frame < 300 * tickRate && !run.done; frame++) {
+  for (let frame = 0; frame < 600 * tickRate && !run.done; frame++) {
     if (run.boss && reached === null) {
       reached = run.seconds
       debt = run.debt
@@ -23,7 +23,7 @@ function simulate(seed, reaction, model) {
     run.tick()
   }
   if (!run.done) throw Error('Run stalled')
-  const fight = run.boss ? (blocker.duration - run.boss.remaining) / tickRate : null
+  const fight = run.boss ? run.boss.elapsed / tickRate : null
   console.log([model ?? seed, reaction, debt ?? '-', fight?.toFixed(1) ?? '-', run.seconds.toFixed(1), run.outcome, run.debt].join(' | '))
 }
 

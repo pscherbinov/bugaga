@@ -1,7 +1,9 @@
 // Frequencies in Hz, duration in seconds.
 const tones = {
   shot: [630, 290, 0.045, 0.028],
+  damage: [480, 58, 0.32, 0.15],
   hit: [180, 65, 0.075, 0.06],
+  boom: [240, 32, 1.5, 0.22],
   pickup: [480, 1250, 0.16, 0.07],
   warning: [260, 530, 0.27, 0.085],
   lost: [320, 55, 0.55, 0.09],
@@ -32,7 +34,7 @@ export function createAudio() {
     const voice = context.createOscillator()
     const envelope = context.createGain()
     const now = context.currentTime
-    voice.type = 'triangle'
+    voice.type = name === 'damage' ? 'square' : 'triangle'
     voice.frequency.setValueAtTime(from, now)
     voice.frequency.exponentialRampToValueAtTime(to, now + length)
     envelope.gain.setValueAtTime(0, now)

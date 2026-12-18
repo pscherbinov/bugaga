@@ -1,12 +1,11 @@
-import { commit, hitDebt, invulnerableTicks, referenceHeight } from './config.js'
+import { commit, damageCueTicks, hitDebt, invulnerableTicks, referenceHeight } from './config.js'
 
 function overlaps(a, b) {
   return Math.abs(a.x - b.x) <= a.halfWidth + b.halfWidth &&
     Math.abs(a.y - b.y) <= a.halfHeight + b.halfHeight
 }
 
-function hitPlayer(state, object) {
-  object.active = false
+function hitPlayer(state) {
   if (state.player.shieldTicks) return
   if (state.player.tests) {
     state.player.tests = 0
@@ -14,6 +13,8 @@ function hitPlayer(state, object) {
     return
   }
   state.player.shieldTicks = invulnerableTicks
+  state.damageHits++
+  state.damageTicks = damageCueTicks
   state.debt = Math.min(100, state.debt + hitDebt)
 }
 
@@ -26,12 +27,15 @@ function crossesBeam(shot, bug) {
     bug.halfWidth * Math.abs(shot.vy) + bug.halfHeight * Math.abs(shot.vx)
 }
 
-export function resolveCombat(state, burst, timedOut = false) {
+export function resolveCombat(state, burst) {
   const { player, bugs, shots } = state
   for (const shot of shots) {
     if (!shot.active) continue
     if (shot.hostile) {
-      if (overlaps(player, shot)) hitPlayer(state, shot)
+      if (overlaps(player, shot)) {
+        shot.active = false
+        hitPlayer(state)
+      }
       continue
     }
     if (shot.beam && shot.resolved) continue
@@ -63,11 +67,22 @@ export function resolveCombat(state, burst, timedOut = false) {
   let remaining = 0
   for (const bug of bugs) {
     if (!bug.active) continue
-    if (overlaps(player, bug)) hitPlayer(state, bug)
-    else if (timedOut || bug.y - bug.halfHeight > referenceHeight) {
-      bug.active = false
-      state.debt = Math.min(100, state.debt + bug.type.debt)
-    } else remaining++
+    remaining++
+    if (overlaps(player, bug)) hitPlayer(state)
+    else if (bug.y - bug.halfHeight > referenceHeight) {
+      const penalty = Math.min(100 - state.debt, bug.type.debt)
+      if (penalty > 0) {
+        state.debt += penalty
+        state.escapes++
+        state.escapeDebt += penalty
+        state.escapeTicks = damageCueTicks
+      }
+    } else continue
+
+    // A missed dive resets movement only. The bug still needs to be defeated.
+    bug.x = bug.home
+    bug.y = bug.top
+    bug.age = 0
   }
   return remaining
 }

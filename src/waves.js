@@ -74,7 +74,6 @@ export function createWaves(random, schedule = sprints) {
   let elapsed = 0
   let next = 0
   let banner = 0
-  let extendedUntil = 0
 
   function spawnDue() {
     const groups = schedule[index]
@@ -90,9 +89,6 @@ export function createWaves(random, schedule = sprints) {
     get total() { return schedule.length },
     get announcing() { return banner > 0 },
     get pending() { return next < schedule[index].length },
-    get timedOut() {
-      return elapsed >= extendedUntil && elapsed >= schedule[index].at(-1).at + waveTiming.cleanupTicks
-    },
     update() {
       if (banner && --banner) return
       elapsed++
@@ -112,7 +108,6 @@ export function createWaves(random, schedule = sprints) {
       if (!childCount) return false
       for (let i = 0; i < childCount; i++) spawnGroup(bugs, children[i], random)
       childCount = 0
-      extendedUntil = elapsed + waveTiming.cleanupTicks
       return true
     },
     deploy() {
@@ -123,10 +118,8 @@ export function createWaves(random, schedule = sprints) {
       for (let i = next; i < schedule[index].length; i++) queued += schedule[index][i].count
       if (occupied + queued + extra.count + capacity > bugs.length) return
       spawnGroup(bugs, extra, random)
-      extendedUntil = elapsed + waveTiming.cleanupTicks
     },
     advance() {
-      extendedUntil = 0
       index++
       next = elapsed = 0
       banner = waveTiming.bannerTicks

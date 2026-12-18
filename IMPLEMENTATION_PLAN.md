@@ -11,9 +11,9 @@ The decisions below take precedence where the brief differs, including its gener
 | Decision | Confirmed behavior | Consequence |
 | --- | --- | --- |
 | Launch | Native ES modules over HTTP, no build or runtime packages | Run `python -m http.server 8000 --bind 127.0.0.1` from the project folder and open [Bugaga](http://127.0.0.1:8000/). Direct file opening is outside this setup. |
-| Length | Five regular Sprints followed by one Blocker | Aim for 3–4 minutes including the fight. Track actual clear times separately from timeouts. |
-| Tokens | Refill to 100 only while a model is active | A model swap preserves tokens. |
-| Deadline | Lose immediately at 45 seconds | Show “Production is down” separately from the 100% Tech Debt loss. |
+| Length | Five regular Sprints followed by one Blocker | Aim for 3–4 minutes including the fight. Measure actual clear times. |
+| Tokens | Refill to 100 only while a model is active | Every AI pickup resets tokens to 100, including repeat pickups. |
+| Boss | No deadline | Weapons stack at 7 and 14 seconds. Tech Debt still ends the run at 100%. |
 | Project name | Use sessionStorage for the last name | Reload restores it in this tab. Persist only best score and mute across visits using localStorage. Allow play if storage fails. |
 | Controls | Auto-fire on all devices | Drag or use mouse, arrows or A/D to move. Space is unnecessary during play. |
 
@@ -37,16 +37,15 @@ Use official, unmodified files in `assets/icons/` and preload once. Confirm whic
 - Add `src/i18n.js` with matching en and ru keys, English fallback, parameterized messages and locale-aware number formatting. Set document language and update both HTML and canvas text on selection. Keep simulation IDs independent of translations.
 - Translate prompts, validation, default project name, controls, accessible labels, Sprint banners, enemy severities, pickup effects, HUD, boss warnings, results and audio controls. Preserve Bugaga, AI names, literal code identifiers and user-entered names. Store a blank default as empty so it can be localized again.
 - Example pairs include “Tech Debt” / “Техдолг”, “Sprint 2” / “Спринт 2”, “BLOCKER” / “БЛОКЕР” and “Production is down” / “Продакшен упал”.
-- Verify matching keys and play both languages through victory, debt loss, timeout and restart. Test Cyrillic glyphs, long labels and mixed-script names at 390 × 844. Measure the boss label to fit within the available width even below the character limit. Verify that switching languages preserves high score and typed text.
+- Verify matching keys and play both languages through victory, debt loss and restart. Test Cyrillic glyphs, long labels and mixed-script names at 390 × 844. Measure the boss label to fit within the available width even below the character limit. Verify that switching languages preserves high score and typed text.
 
 ## Proposed edge-case rules
 
 These are implementation recommendations to check during playtesting.
 
 - If the next volley costs more than the remaining tokens, discard the remainder and resume commit. This prevents Medium from stalling at one token and Large at four.
-- Charge each colliding bug only once. Count surviving enemies as escapes at a Sprint timeout.
+- Charge each colliding bug only once. Return missed dives to formation with remaining HP.
 - Refresh duplicate timed effects without multiplying their strength.
-- Give a lethal hit on the last tick priority over boss timeout.
 
 ## Maintainability requirements for every task
 
@@ -91,13 +90,13 @@ Keep each numbered task runnable. Build a complete basic wave before adding weap
 ### 3. Run progression and loss · T5, T6
 
 - Define Sprints as spawn data in `waves.js`. Keep speeds, HP, delays, damage, points and drop weights in `config.js`. Begin with swarms, then formations, then mixed groups. Reserve space above play for score, Sprint and Tech Debt.
-- Advance after the spawn queue and live enemies clear. Proposed timeout rule counts remaining live bugs as escapes once, clears hostile shots and checks defeat before advancing. Never silently skip queued spawns.
-- Apply escape debt by type. A player hit adds 10 percentage points and starts two seconds of invulnerability. Remove the colliding bug without also charging escape debt. End at 100%.
-- **Exit check** — Force a clear, a timeout and a defeat. Verify simultaneous hits, escaped enemies during invulnerability and exactly one transition per Sprint.
+- Advance after the spawn queue and live enemies clear. Wait for every kill, including split enemies and extra deployments.
+- Apply escape debt by type. A player hit adds 10 percentage points and starts two seconds of invulnerability. Return the colliding bug to formation without also charging escape debt. End at 100%.
+- **Exit check** — Force a clear, a missed dive and a defeat. Verify simultaneous hits, escaped enemies during invulnerability and exactly one transition per Sprint.
 
 ### 4. Weapons and pickups · T8–T10
 
-- Implement Small, Medium and Large from the weapon table. Charge once per volley. Start a fresh model at 100 tokens. Show the active weapon and tokens in the HUD.
+- Implement Small, Medium and Large from the weapon table. Charge once per volley. Reset to 100 tokens on every model pickup. Show the active weapon and tokens in the HUD.
 - Roll once per kill at 6% or 25% for Critical. Select eligible rewards by configurable weights. Boost token weight shortly after activation. Ignore a falling refill if the model has expired.
 - Below 20 tokens, flash the meter and roll 30% deviation within ±25° per volley. Apply deviation after aiming. Implement Coffee, Unit Tests, Wednesday Frog, Refactor and Friday Deploy. Refresh duplicate timed effects and cap the shield at one hit.
 - **Exit check** — Force every drop. Check 20 versus 19 tokens, swaps, depletion, a shielded collision, expiration, debt clamping at zero and six extra Minors. Use controlled random inputs for probability boundaries.
@@ -105,19 +104,19 @@ Keep each numbered task runnable. Build a complete basic wave before adding weap
 ### 5. Advanced enemies and final fight · T11, T12
 
 - Introduce Race Condition and Memory Leak in the later Sprints, then Heisenbug and Merge Conflict. Include spawned children in the clear condition. Keep labels and hitboxes aligned as enemies grow, teleport or flicker.
-- Start the 30 HP Blocker after the last regular Sprint. Show the project label and countdown. Telegraph attacks for 0.5 seconds. Introduce slow lines, Minor reinforcements every three seconds at 66% HP, then faster movement and aimed shots at 33%.
-- **Exit check** — Force both splits, growth and invisible hit rejection. Verify each boss threshold, warning timing, timer expiry and victory. Resolve lethal damage on the final tick before checking timeout. Stop all spawns when the run ends.
+- Start the 99 HP Blocker after the last Sprint. Show the project label and HP. Warn for 0.5 seconds before firing. Start with five lanes, add aimed shots at 7 seconds, then faster movement and rotating 24-shot rings at 14 seconds.
+- **Exit check** — Force both splits, growth and invisible hit rejection. Verify stacked attacks, warning timing, survival past 45 seconds and victory. Stop all spawns when the run ends.
 
 ### 6. Replay and release checks · T13, T14
 
 - Show outcome, score, elapsed active time, final Tech Debt and best score. Restart with clean pools, timers, effects and score. Initialize Web Audio on user interaction, respect mute and support silent play.
 - Test repeated runs in desktop browsers and mobile emulation. Verify an actual iPhone and Android phone separately using a reachable static host. Check safe areas, finger occlusion, orientation, backgrounding and the soft keyboard.
-- **Exit check** — Exercise victory and both loss paths through restart. Check console output and profile 80 active entities against 60 FPS. Record devices, frame rates and at least ten playthroughs in `BALANCE.md`. Track boss reach rate, win rate, run duration and causes of loss. Treat ten runs as an initial tuning sample.
+- **Exit check** — Exercise victory and debt loss through restart. Check console output and profile 80 active entities against 60 FPS. Record devices, frame rates and at least ten playthroughs in `BALANCE.md`. Track boss reach rate, win rate, run duration and causes of loss. Treat ten runs as an initial tuning sample.
 
 ## Balance risks to test early
 
 - At perfect accuracy commit delivers 4 damage per second. A 30 HP boss lasts roughly 7.5 seconds, and Large delivers 8 damage per second. Check whether players see the warnings and reinforcement phase before adjusting HP or movement.
-- A timeout caps a Sprint's duration. It cannot guarantee a three-minute run. Measure clear times and adjust spawn pacing before adding more enemies. Aim for most newcomers to reach the boss and roughly one in three to win.
+- Sprints have no time limit. Measure clear times and adjust spawn pacing before adding more enemies. Aim for most newcomers to reach the boss and roughly one in three to win.
 - Keep an eye on peak entity count during splits, Friday Deploy and spread fire. Size pools from measured peaks and drop cosmetic particles first under pressure.
 
 Defer generated boss patterns, result sharing, daily challenges, difficulty modes and additional enemy types until the core run passes these checks.

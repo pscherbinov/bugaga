@@ -27,15 +27,23 @@ export function bindSound(translate) {
     }
   }
 
-  let shots, hits, pickups, warnings
+  let shots, hits, damageHits, escapes, pickups, warnings, exploded
   return {
     refresh,
     start() {
-      shots = hits = pickups = warnings = 0
+      shots = hits = damageHits = escapes = pickups = warnings = 0
+      exploded = false
       audio.enable(!muted)
     },
     update(run) {
+      if (!exploded && run.outcome === 'finished') {
+        audio.play('boom')
+        exploded = true
+      }
       if (run.weapons.volleys !== shots) audio.play('shot')
+      if (run.damageHits !== damageHits || run.escapes !== escapes) audio.play('damage')
+      escapes = run.escapes
+      damageHits = run.damageHits
       if (run.hits !== hits) audio.play('hit')
       if (run.collected !== pickups) audio.play('pickup')
       if (run.warnings !== warnings) audio.play('warning')

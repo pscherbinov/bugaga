@@ -28,14 +28,19 @@ for (const [model, cost, rate, count] of [['DeepSeek',1,8,1], ['GPT',3,4,3], ['C
   })
 }
 
-test('switches preserve charge and refills require a live model', () => {
+test('every AI pickup resets charge and token refills require a live model', () => {
   const gun = createWeapons()
   gun.refill()
   assert.equal(gun.tokens, 0)
   gun.equip('Claude')
   fireTicks(gun, 1)
   gun.equip('GPT')
-  assert.equal(gun.tokens, 94)
+  assert.equal(gun.tokens, 100)
+  fireTicks(gun, 1)
+  assert.equal(gun.tokens, 97)
+  gun.equip('GPT')
+  assert.equal(gun.tokens, 100)
+  fireTicks(gun, 1)
   gun.refill()
   assert.equal(gun.tokens, 100)
 })

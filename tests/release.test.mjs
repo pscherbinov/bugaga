@@ -39,10 +39,17 @@ test('victory effects do not inflate active play time', () => {
   run.tick()
   assert.equal(run.boss.body.hp, blocker.hp)
   run.boss.body.hp = 1
-  for (let i = 0; i < 120 && !run.outcome; i++) run.tick()
+  Object.assign(run.shots[0], { active:true, hostile:false, x:195, y:240, vx:0, vy:-5, halfWidth:2, halfHeight:7, damage:1 })
+  run.tick()
   assert.equal(run.outcome, 'finished')
+  assert.equal(run.victoryProgress, 0)
+  assert.ok(run.shots.every(s => !s.active))
   const elapsed = run.seconds
-  for (let i = 0; i < finishTicks; i++) run.tick()
+  for (let i = 0; i < finishTicks; i++) {
+    assert.equal(run.done, false)
+    run.tick()
+  }
+  assert.equal(run.victoryProgress, 1)
   assert.ok(run.done)
   assert.equal(run.seconds, elapsed)
 })

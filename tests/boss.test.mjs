@@ -40,7 +40,7 @@ for (const [type, child] of [[race,minor], [merge,major]]) {
   })
 }
 
-test('race teleports every two seconds and leak grows and accelerates', () => {
+test('race teleports on schedule and leak grows and accelerates', () => {
   const a = single(race)
   const b = single(leak)
   const shots = []
@@ -48,9 +48,9 @@ test('race teleports every two seconds and leak grows and accelerates', () => {
   for (let i = 1; i <= 600; i++) {
     moveBugs(a.bugs, fire, random)
     moveBugs(b.bugs, fire, random)
-    if (i === 119) assert.equal(a.bugs[0].x, 195)
-    if (i === 120) assert.notEqual(a.bugs[0].x, 195)
-    if (i === 240) assert.equal(a.bugs[0].x, 195)
+    if (i === race.teleportTicks - 1) assert.equal(a.bugs[0].x, 195)
+    if (i === race.teleportTicks) assert.notEqual(a.bugs[0].x, 195)
+    if (i === 2 * race.teleportTicks) assert.equal(a.bugs[0].x, 195)
   }
   assert.ok(b.bugs[0].halfWidth > leak.halfWidth)
   assert.ok(shots.length >= 3 && shots.at(-1) > shots[0])
@@ -61,54 +61,70 @@ test('invisible Heisenbug lets shots through', () => {
   for (let i = 0; i < heisen.visibleTicks; i++) moveBugs(run.bugs, null, random)
   hit(run, 1)
   resolveCombat(run, () => {})
-  assert.equal(run.bugs[0].hp, 2)
+  assert.equal(run.bugs[0].hp, heisen.hp)
   assert.ok(run.shots[0].active)
   for (let i = heisen.visibleTicks; i < heisen.period; i++) moveBugs(run.bugs, null, random)
   resolveCombat(run, () => {})
-  assert.equal(run.bugs[0].hp, 1)
+  assert.equal(run.bugs[0].hp, heisen.hp - 1)
 })
 
-test('each attack has a half-second warning and aimed shots lock on at warning time', () => {
-  const run = fight()
-  const boss = run.boss
-  assert.equal(boss.label, 'Build <b>&')
-  const angles = []
-  const step = () => boss.update(run.player, (_source, _hostile, angle) => angles.push(angle))
-  for (let i = 0; i < 90; i++) step()
-  assert.equal(boss.warning, tickRate / 2)
-  assert.equal(angles.length, 0)
-  for (let i = 0; i < 30; i++) step()
-  assert.deepEqual(angles, [0,0,0,0,0])
-  boss.body.hp = blocker.hp * 2 / 3
-  for (let i = 0; i < 150; i++) step()
+test('weapons stack over time at full HP and lock their warning paths', () => {
+  const { boss, player } = fight()
+  const shots = []
+  function advance(seconds) {
+    while (boss.elapsed < seconds * tickRate) {
+      boss.update(player, (source, hostile, angle, kind) => {
+        shots.push({ angle, kind, speed: source.shotSpeed })
+      })
+    }
+  }
+  advance(1.5)
+  assert.equal(boss.lines, tickRate / 2)
+  assert.equal(shots.length, 0)
+  advance(6.5)
+  assert.equal(boss.phase, 1)
+  assert.deepEqual(shots.map(s => s.angle), Array(15).fill(0))
+  advance(7)
   assert.equal(boss.phase, 2)
-  assert.equal(boss.spawning, 30)
-  for (let i = 0; i < 30; i++) step()
-  assert.ok(run.bugs.some(b => b.active && b.type === minor))
-  boss.body.hp = blocker.hp / 3
-  step()
-  assert.equal(boss.phase, 3)
-  assert.equal(boss.warning, 30)
+  assert.equal(boss.aim, tickRate / 2)
   const angle = boss.angle
-  run.player.x = 40
-  for (let i = 0; i < 30; i++) step()
-  assert.equal(angles.at(-1), angle)
+  player.x = 40
+  advance(7.5)
+  assert.equal(shots.at(-1).angle, angle)
+  advance(8)
+  assert.equal(shots.length, 21)
+  advance(14)
+  assert.equal(boss.phase, 3)
+  assert.equal(boss.burst, tickRate / 2)
+  assert.ok(shots.every(s => s.kind !== 'burst'))
+  shots.length = 0
+  advance(14.5)
+  assert.equal(shots.length, 24)
+  shots.forEach(({ angle, kind }, i) => {
+    assert.equal(kind, 'burst')
+    assert.ok(Math.abs(angle - i * Math.PI / 12) < 1e-10)
+  })
+  advance(18.5)
+  assert.equal(shots.filter(s => s.speed === blocker.lineSpeed).length, 10)
+  assert.equal(shots.filter(s => s.speed === blocker.aimedSpeed).length, 2)
+  assert.equal(shots.filter(s => s.kind === 'burst')[24].angle, Math.PI / 24)
 })
 
-test('45 seconds ends the run independently of debt', () => {
+test('the boss has no deadline and tech debt can still end the fight', () => {
   const run = fight('Я'.repeat(40))
   assert.equal(run.boss.label, 'Я'.repeat(24) + '…')
   run.player.x = 22
-  for (let i = 0; i < blocker.duration - 1; i++) run.tick()
+  run.player.shieldTicks = 60 * tickRate
+  for (let i = 0; i < 46 * tickRate; i++) run.tick()
   assert.equal(run.done, false)
+  run.debt = 100
   run.tick()
-  assert.equal(run.outcome, 'timeout')
-  assert.ok(run.done && run.debt < 100)
+  assert.equal(run.outcome, 'lost')
+  assert.ok(run.done)
 })
 
-test('lethal hit wins on the last tick and awards points only once', () => {
+test('lethal hit wins and awards points only once', () => {
   const run = fight()
-  run.boss.remaining = 1
   hit(run, blocker.hp)
   for (let i = 0; i <= finishTicks; i++) run.tick()
   assert.equal(run.outcome, 'finished')

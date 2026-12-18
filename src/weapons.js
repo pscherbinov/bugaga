@@ -28,11 +28,10 @@ export function createWeapons(random = Math.random) {
   let volley = 0
 
   function equip(name) {
-    if (!model) charge = tokens.max
+    charge = tokens.max
     model = name
     boost = tokens.boostTicks
     cooldown = 0
-    checkCharge()
   }
 
   function checkCharge() {
@@ -52,7 +51,7 @@ export function createWeapons(random = Math.random) {
       shot.damage = models[weapon]?.damage ?? commit.damage
       shot.x = source.x
       shot.y = source.y + (hostile ? source.halfHeight : -source.halfHeight)
-      shot.halfWidth = hostile ? 4 : 2
+      shot.halfWidth = weapon === 'burst' ? 7 : hostile ? 4 : 2
       shot.halfHeight = 7
       const speed = (hostile ? source.shotSpeed ?? major.shotSpeed : commit.speed) / tickRate
       shot.vx = Math.sin(angle) * speed
